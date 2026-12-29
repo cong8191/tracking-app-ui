@@ -124,14 +124,25 @@ const LazyMedia = ({ item, onClick }) => {
 };
 
 // --- Main ViewImage Component ---
-const ViewImage = ({ gallery_id, url, reskinName }) => {
+const ViewImage = ({ gallery_id, releaseId, id, url, reskinName }) => {
   const params = useParams();
   const [searchParams] = useSearchParams();
 
-  // Xác định tham số gallery_id
-  const targetGalleryId = useMemo(() => {
-    return gallery_id || searchParams.get('gallery_id') || '';
-  }, [gallery_id, searchParams]);
+  // Xác định tham số gallery_id / releaseId
+  const targetReleaseId = useMemo(() => {
+    return (
+      gallery_id ||
+      releaseId ||
+      id ||
+      params.event_id ||
+      searchParams.get('releaseId') ||
+      searchParams.get('id') ||
+      searchParams.get('gallery_id') ||
+      ''
+    );
+  }, [gallery_id, releaseId, id, params.event_id, searchParams]);
+
+  const targetGalleryId = targetReleaseId;
 
   // Xác định tham số reskin
   const targetReskinParam = useMemo(() => {
@@ -215,11 +226,11 @@ const ViewImage = ({ gallery_id, url, reskinName }) => {
     }
   }, [apiData.reskins, targetReskinParam]);
 
-  // Gọi API lấy dữ liệu theo url
-  const fetchData = useCallback(async (overrideUrl) => {
-    const fetchUrl = overrideUrl || targetUrl;
-    if (!fetchUrl) {
-      message.info("Vui lòng nhập hoặc truyền URL để tải dữ liệu!");
+  // Gọi API lấy dữ liệu theo releaseId / id
+  const fetchData = useCallback(async (overrideReleaseId) => {
+    const fetchReleaseId = overrideReleaseId || targetReleaseId;
+    if (!fetchReleaseId) {
+      message.info("Vui lòng truyền releaseId hoặc gallery_id để tải dữ liệu!");
       return;
     }
 
@@ -227,13 +238,13 @@ const ViewImage = ({ gallery_id, url, reskinName }) => {
       setLoading(true);
       setVisibleReskinLimit(6);
 
-      // Gọi API /getImage truyền param url (GET với fallback POST)
+      // Gọi API /getImage truyền param releaseId (GET với fallback POST)
       let res;
       try {
-        res = await axios.get('/getImage', { params: { url: fetchUrl } });
+        res = await axios.get('/getImage', { params: { releaseId: fetchReleaseId } });
       } catch (getErr) {
         if (getErr.response?.status === 404 || getErr.response?.status === 405) {
-          res = await axios.post('/getImage', { url: fetchUrl });
+          res = await axios.post('/getImage', { releaseId: fetchReleaseId });
         } else {
           throw getErr;
         }
@@ -272,7 +283,7 @@ const ViewImage = ({ gallery_id, url, reskinName }) => {
       }
 
       setApiData({
-        releaseId: result.releaseId || fetchUrl.split('/').filter(Boolean).pop() || '',
+        releaseId: result.releaseId || fetchReleaseId || '',
         hasReskins: result.hasReskins ?? reskinsList.length > 0,
         totalMedia: result.totalMedia || reskinsList.reduce((acc, r) => acc + (r.media?.length || 0), 0),
         reskins: reskinsList,
@@ -286,14 +297,14 @@ const ViewImage = ({ gallery_id, url, reskinName }) => {
     } finally {
       setLoading(false);
     }
-  }, [targetUrl]);
+  }, [targetReleaseId]);
 
   useEffect(() => {
-    if (targetUrl) {
-      fetchData(targetUrl);
+    if (targetReleaseId) {
+      fetchData(targetReleaseId);
     }
     return () => { document.title = "React App"; };
-  }, [targetUrl]);
+  }, [targetReleaseId, fetchData]);
 
   // Lọc và Sắp xếp Reskins & Media theo thứ tự giảm dần
   const processedReskins = useMemo(() => {
