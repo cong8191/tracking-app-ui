@@ -165,10 +165,11 @@ export default function CheckItem() {
   };
 
   const handleSearch = (e) => {
-    setSearchTerm(e.target.value);
-    const keyword = (e.target || e).value.toLowerCase();
+    const rawValue = e?.target ? e.target.value : e;
+    setSearchTerm(rawValue);
+    const keyword = (rawValue || '').toLowerCase();
     if (tableContainerRef.current) {
-      const rows = tableContainerRef.current.querySelectorAll('table.table-cnd tbody tr');
+      const rows = tableContainerRef.current.querySelectorAll('table.db-data-table tbody tr, table.table-cnd tbody tr');
       rows.forEach((row) => {
         const cells = row.querySelectorAll('td');
         const activityText = cells[2]?.innerText.toLowerCase() || '';
@@ -199,18 +200,19 @@ export default function CheckItem() {
     return tempDiv.innerHTML;
   };
 
-  const handleOpenPopup = async () => {
+  const handleOpenPopup = async (overrideDate) => {
     if (!game) {
       message.warning('Vui lòng chọn game');
       return;
     }
+    const targetDate = overrideDate && dayjs.isDayjs(overrideDate) ? overrideDate : searchDate;
     setIsPopupVisible(true);
     setIsPopupLoading(true);
     setPopupData(null);
     try {
-      const response = await axios.post(`/show-data`, { gameId: game, startDate: searchDate.format("YYYY-MM-DD") });
+      const response = await axios.post(`/show-data`, { gameId: game, startDate: targetDate.format("YYYY-MM-DD") });
       const data = response.data;
-      let cleanHtml = removeColumnsFromHtml(data.content_html, ["Game", "Total Days"]);
+      let cleanHtml = removeColumnsFromHtml(data.content_html, ["App", "Game", "Total Days"]);
       setPopupData(cleanHtml);
       setIsPopupLoading(false);
       setSearchTerm('');
@@ -436,7 +438,7 @@ export default function CheckItem() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', width: '100%' }}>
             <div style={{ whiteSpace: 'nowrap', fontWeight: 'bold' }}>Dữ liệu</div>
             <div style={{ display: 'flex', gap: '8px' }} onMouseDown={e => e.stopPropagation()}>
-              <DatePicker format="YYYY/MM/DD" style={{ width: '135px' }} value={searchDate} onChange={(date) => { setSearchDate(date); }} />
+              <DatePicker format="YYYY/MM/DD" style={{ width: '135px' }} value={searchDate} onChange={(date) => { setSearchDate(date); if (date) handleOpenPopup(date); }} />
               <Input ref={filterInputRef} value={searchTerm} placeholder="Tìm..." onChange={handleSearch} style={{ width: '120px' }} />
             </div>
           </div>
