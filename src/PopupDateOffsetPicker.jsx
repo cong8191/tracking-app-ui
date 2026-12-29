@@ -3,7 +3,7 @@ import { Button, Calendar, InputNumber, Space } from 'antd';
 import dayjs from 'dayjs';
 import { CloseOutlined } from '@ant-design/icons';
 
-export default function PopupDateOffsetPicker({ selectedDate, onChange , onClose}) {
+export default function PopupDateOffsetPicker({ selectedDate, onChange, onClose, allowPast = false }) {
   console.log(selectedDate?.format("YYYY/MM/DD") || '');
   // (dayjs(selectedDate) || dayjs()).startOf('day').diff(dayjs().startOf('day'), 'day')
   const [baseDate] = useState(dayjs()); // ngày gốc hôm nay
@@ -42,7 +42,7 @@ export default function PopupDateOffsetPicker({ selectedDate, onChange , onClose
       </Space>
 
       <Calendar format="YYYY/MM/DD"
-       disabledDate={(current) => current && current < dayjs()}
+       disabledDate={allowPast ? undefined : (current) => current && current < dayjs()}
         fullscreen={false}
         value={resultDate}
         // headerRender={() => null} // ẩn header nếu muốn

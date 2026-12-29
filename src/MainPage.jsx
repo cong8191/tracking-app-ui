@@ -245,6 +245,7 @@ export default function App() {
       setSections(newSections);
     } catch (err) {
       console.error("❌ Save error:", err);
+      message.error(err.response?.data?.error || err.response?.data?.message || err.message || 'Lỗi khi lưu action!');
       let newSections = [...sections];
       newSections[sectionIndex]['event-details'][fieldIndex].loading = false;
       newSections[sectionIndex]['event-details'][fieldIndex].status = '';

@@ -15,6 +15,7 @@ import {
   ExpandOutlined,
   EyeOutlined,
   ReloadOutlined,
+  CloudUploadOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import axios from './axios-config';
@@ -56,6 +57,24 @@ export default function MediaActions() {
     loadMediaActions(selectedDate, selectedType);
   }, [selectedDate, selectedType, loadMediaActions]);
 
+  // Đẩy mục Thêm mới lên Google Sheet (giống tab Tạo mới)
+  const handleUpdateStatus = async (item) => {
+    setLoading(true);
+    try {
+      if (item.id && typeof item.id === 'number') {
+        await axios.put(`/createNewItem/${item.id}`, item);
+      }
+      setItems((prev) =>
+        prev.map((i) => (i.isNew && i.id === item.id ? { ...i, status: 3 } : i))
+      );
+      message.success('Đã cập nhật và đẩy lên Google Sheet thành công!');
+    } catch (err) {
+      message.error('Lỗi cập nhật trạng thái');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div style={{ padding: 16, maxWidth: 1200, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
       <MenuLink activeKey="media-actions" />
@@ -95,9 +114,10 @@ export default function MediaActions() {
               value={selectedType}
               onChange={(val) => setSelectedType(val)}
               options={[
-                { value: 'all', label: 'Tất cả (Image & Img/Video)' },
+                { value: 'all', label: 'Tất cả (Image, Img/Video & Thêm mới)' },
                 { value: 'image', label: 'Image' },
                 { value: 'video', label: 'Img/Video' },
+                { value: 'create_new', label: 'Thêm mới' },
               ]}
             />
           </Col>
@@ -151,6 +171,7 @@ export default function MediaActions() {
           emptyText: 'Không có action nào (image / video) trong ngày đã chọn.',
         }}
         dataSource={items}
+        rowKey={(item) => `${item.isNew ? 'new' : 'action'}-${item.id}`}
         renderItem={(item) => (
           <List.Item
             style={{
@@ -160,9 +181,10 @@ export default function MediaActions() {
               flexWrap: 'wrap',
               padding: '12px 16px',
               gap: '12px 20px',
+              backgroundColor: item.isNew ? '#fffbeb' : undefined,
             }}
           >
-            {/* BÊN TAY TRÁI: Tên Event + Game + Type + Khoảng ngày */}
+            {/* BÊN TAY TRÁI: Tên Event + Game + Type/Đánh dấu Thêm mới + Trạng thái + Khoảng ngày */}
             <div
               style={{
                 flex: '1 1 220px',
@@ -181,9 +203,24 @@ export default function MediaActions() {
                   {item.game_name}
                 </Tag>
               )}
-              <Tag color={item.type === 'video' ? 'purple' : 'cyan'} style={{ marginInlineEnd: 0 }}>
-                {item.type === 'video' ? 'Img/Video' : 'Image'}
-              </Tag>
+              {item.isNew ? (
+                <>
+                  <Tag color="orange" style={{ marginInlineEnd: 0 }}>
+                    Thêm mới
+                  </Tag>
+                  {item.status === 3 ? (
+                    <Tag color="success" style={{ marginInlineEnd: 0 }}>Đã lên Sheet</Tag>
+                  ) : item.status === 2 ? (
+                    <Tag color="processing" style={{ marginInlineEnd: 0 }}>Đã Public</Tag>
+                  ) : (
+                    <Tag color="default" style={{ marginInlineEnd: 0 }}>Chưa Public</Tag>
+                  )}
+                </>
+              ) : (
+                <Tag color={item.type === 'video' ? 'purple' : 'cyan'} style={{ marginInlineEnd: 0 }}>
+                  {item.type === 'video' ? 'Img/Video' : 'Image'}
+                </Tag>
+              )}
               {(item.from || item.to) && (
                 <span style={{ fontSize: 12, color: '#6b7280' }}>
                   ({item.from || ''}{item.to && item.to !== item.from ? ` - ${item.to}` : ''})
@@ -191,7 +228,7 @@ export default function MediaActions() {
               )}
             </div>
 
-            {/* BÊN TAY PHẢI: Gallery ID màu đỏ + Icon Xem ảnh & Mở CMS */}
+            {/* BÊN TAY PHẢI: Gallery ID màu đỏ + Icon Xem ảnh, Mở CMS & Action đẩy Sheet (nếu là Thêm mới) */}
             <div
               style={{
                 display: 'flex',
@@ -263,6 +300,23 @@ export default function MediaActions() {
                     }}
                     title={item.url ? 'Mở gallery CMS' : 'Chưa có link CMS'}
                   />
+                  {item.isNew && (
+                    <Button
+                      type="text"
+                      size="small"
+                      disabled={item.status === 3 || item.status === 1}
+                      onClick={() => handleUpdateStatus(item)}
+                      title={item.status === 3 ? 'Đã lên Sheet' : item.status === 2 ? 'Cập nhật lên Google Sheet' : 'Chưa Public'}
+                      icon={
+                        <CloudUploadOutlined
+                          style={{
+                            color: item.status === 3 ? '#1677ff' : item.status === 2 ? '#52c41a' : '#9ca3af',
+                            fontSize: '18px',
+                          }}
+                        />
+                      }
+                    />
+                  )}
                 </div>
               </div>
             </div>

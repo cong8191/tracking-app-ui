@@ -12,6 +12,7 @@ import {
   Alert,
   Modal,
   List,
+  Popover,
 } from 'antd';
 import {
   ReloadOutlined,
@@ -24,6 +25,7 @@ import axios from './axios-config';
 import dayjs from 'dayjs';
 import MenuLink from './MenuLink';
 import ViewImage from './ViewImage';
+import PopupDateOffsetPicker from './PopupDateOffsetPicker';
 
 const FormLabel = ({ label }) => (
   <div style={{ marginBottom: 6, fontWeight: 600, fontSize: 13, color: '#374151' }}>
@@ -46,8 +48,9 @@ export default function CreateNew() {
   // Form Fields
   const [title, setTitle] = useState('');
   const [publishDate, setPublishDate] = useState(dayjs());
-  const [fromDate, setFromDate] = useState(dayjs());
+  const [fromDate, setFromDate] = useState();
   const [toDate, setToDate] = useState();
+  const [toPopoverOpen, setToPopoverOpen] = useState(false);
   const [app, setApp] = useState();
   const [category, setCategory] = useState();
   const [mechanic, setMechanic] = useState();
@@ -201,7 +204,6 @@ export default function CreateNew() {
   // Khi người dùng đổi Date
   const handleDateSelect = (date) => {
     setSelectedDate(date);
-    if (date) setFromDate(date);
     if (selectedGame) {
       loadGameEvents(selectedGame, date);
     }
@@ -289,6 +291,10 @@ export default function CreateNew() {
   };
 
 
+  const isFromRequired = ['events', 'event', 'seasons', 'season'].includes(
+    (category || '').trim().toLowerCase()
+  );
+
   // Hàm xử lý Reset trắng các ô nhập khi tạo mới thành công
   const resetFormInputs = () => {
     setTitle('');
@@ -296,7 +302,7 @@ export default function CreateNew() {
     setMechanic(undefined);
     setDynamics(undefined);
     setRewardTypes(undefined);
-    setFromDate(selectedDate || dayjs());
+    setFromDate(undefined);
     setToDate(undefined);
     setURLEdit(undefined);
   };
@@ -312,6 +318,11 @@ export default function CreateNew() {
     const releaseTitle = title?.trim();
     if (!releaseTitle) {
       message.warning('Vui lòng nhập Title!');
+      return;
+    }
+
+    if (isFromRequired && !fromDate) {
+      message.warning('Vui lòng chọn ngày From khi Category là Events hoặc Seasons!');
       return;
     }
 
@@ -481,7 +492,6 @@ export default function CreateNew() {
               value={publishDate}
               onChange={(date) => {
                 setPublishDate(date);
-                if (!fromDate) setFromDate(date);
               }}
               format="MMM D, YYYY"
             />
@@ -490,11 +500,12 @@ export default function CreateNew() {
           {/* 3. From */}
           <Col xs={12} sm={8} md={4}>
             <div style={{ marginBottom: 6, fontWeight: 600, fontSize: 13, color: '#374151' }}>
-              From
+              From {isFromRequired && <span style={{ color: '#ef4444' }}>*</span>}
             </div>
             <DatePicker
               style={{ width: '100%' }}
               value={fromDate}
+              status={isFromRequired && !fromDate ? 'warning' : ''}
               onChange={(date) => setFromDate(date)}
               format="YYYY/MM/DD"
               placeholder="Từ ngày"
@@ -506,13 +517,31 @@ export default function CreateNew() {
             <div style={{ marginBottom: 6, fontWeight: 600, fontSize: 13, color: '#374151' }}>
               To
             </div>
-            <DatePicker
-              style={{ width: '100%' }}
-              value={toDate}
-              onChange={(date) => setToDate(date)}
-              format="YYYY/MM/DD"
-              placeholder="Đến ngày"
-            />
+            <Popover
+              open={toPopoverOpen}
+              trigger="click"
+              onOpenChange={(visible) => setToPopoverOpen(visible)}
+              content={
+                <PopupDateOffsetPicker
+                  selectedDate={toDate}
+                  allowPast
+                  onChange={(date) => setToDate(date)}
+                  onClose={() => setToPopoverOpen(false)}
+                />
+              }
+            >
+              <Input
+                style={{ width: '100%' }}
+                readOnly
+                allowClear
+                placeholder="Đến ngày"
+                value={toDate ? toDate.format('YYYY/MM/DD') : ''}
+                onChange={(e) => {
+                  if (!e.target.value) setToDate(undefined);
+                }}
+                onClick={() => setToPopoverOpen(true)}
+              />
+            </Popover>
           </Col>
 
           {/* 5. App * (Tự động điền khi chọn Game ở trên) */}
