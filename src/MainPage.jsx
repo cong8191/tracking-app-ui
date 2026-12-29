@@ -44,6 +44,7 @@ export default function App() {
   const [form] = Form.useForm();
   const [isLogin, setLogin] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [findEventKeyword, setFindEventKeyword] = useState('');
   const [cookie, setCookie] = useState("");
 
   const selectedDateRef = useRef(selectedDate);
@@ -696,7 +697,10 @@ export default function App() {
 
       >
         <Form form={form} layout="vertical">
-          <Button onClick={() => setIsModalOpen(true)}>Find event</Button>
+          <Button onClick={() => {
+            setFindEventKeyword(form.getFieldValue('gameName') || '');
+            setIsModalOpen(true);
+          }}>Find event</Button>
           <Form.Item hidden name="eventId"></Form.Item>
           <Form.Item label="Related event (related_name)" name="relatedName">
             <Select showSearch style={{ width: '100%' }} allowClear optionFilterProp="label" filterOption={(input, option) => (option.label ?? '').toLowerCase().includes(input.toLowerCase())} onChange={(v, opt) => form.setFieldsValue({ galleryId: opt?.galleryId || '', post_slug: opt?.post_slug || '' })}>
@@ -756,17 +760,32 @@ export default function App() {
       </Modal>
 
       <Modal title="Chọn event" open={isModalOpen} style={{ maxWidth: '95vw' }} onCancel={() => setIsModalOpen(false)} footer={null} destroyOnClose>
-        <SearchableTable gameId={sections[activeSectionIndex]?.id} returnParent={(data) => {
+        <SearchableTable gameId={sections[activeSectionIndex]?.id} initialKeyword={findEventKeyword} returnParent={(data) => {
           setIsModalOpen(false);
-          form.resetFields();
-          const name = data?.name;
+          const currentEventId = form.getFieldValue('eventId');
+          const currentDay = form.getFieldValue('day');
+          const currentRelatedName = form.getFieldValue('relatedName');
+          const currentGameName = form.getFieldValue('gameName');
+
+          const name = data?.name || currentGameName;
           const gId = data?.id;
-          let d = '', eId = undefined;
-          const idx = sections[activeSectionIndex].events.findIndex(i => i.gallery_id === gId && i.name === name);
-          if (idx !== -1) { eId = sections[activeSectionIndex].events[idx].id; d = sections[activeSectionIndex].events[idx].default_day; }
-          form.setFieldsValue({ eventId: eId, galleryId: gId, gameName: name, relatedName: data?.sub?.includes(data?.name), post_slug: urlSlug, day: d });
-
-
+          let d = currentDay ?? '', eId = currentEventId;
+          if (!eId) {
+            const idx = sections[activeSectionIndex].events.findIndex(i => i.gallery_id === gId && i.name === name);
+            if (idx !== -1) {
+              eId = sections[activeSectionIndex].events[idx].id;
+              d = d || sections[activeSectionIndex].events[idx].default_day;
+            }
+          }
+          const urlSlug = data?.urlSlug || '';
+          form.setFieldsValue({
+            eventId: eId,
+            galleryId: gId,
+            gameName: name,
+            relatedName: currentRelatedName || undefined,
+            post_slug: urlSlug,
+            day: d
+          });
         }} />
       </Modal>
 

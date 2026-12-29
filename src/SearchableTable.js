@@ -1,17 +1,29 @@
 import React, { useEffect, useState } from 'react';
-import { Table, Input, Select, Button, message, Spin } from 'antd';
+import { Table, Input, Select, Button, message, Spin, Typography } from 'antd';
 import axios from './axios-config';
 import MenuLink from './MenuLink';
 
+const { Text } = Typography;
 
-export default function SearchableTable({gameId, returnParent}) {
+
+export default function SearchableTable({gameId, initialKeyword = '', returnParent}) {
   const [game, setGame] = useState(gameId);
-  const [keyword, setKeyword] = useState('');
+  const [keyword, setKeyword] = useState(initialKeyword || '');
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingId, setLoadingId] = useState(null);
   const [eventOptions, setEventOptions] = useState([]);
   const [info, setInfo] = useState({});
+
+  useEffect(() => {
+    setKeyword(initialKeyword || '');
+  }, [initialKeyword]);
+
+  useEffect(() => {
+    if (gameId !== undefined) {
+      setGame(gameId);
+    }
+  }, [gameId]);
   
 
   const fetcEventData = async () => {
