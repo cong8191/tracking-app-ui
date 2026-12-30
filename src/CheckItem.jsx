@@ -401,8 +401,8 @@ export default function CheckItem() {
                   size="small"
                   icon={<ExpandOutlined />}
                   onClick={() => {
-                    const gId = sub.galleryId || (sub.viewImage ? String(sub.viewImage).replace('vewImage/', '') : null);
-                    setViewImageModal({ open: true, galleryId: gId, url: sub.url, reskinName: item?.data.subEvent });
+                    const gId = sub.galleryId || (sub.viewImage ? String(sub.viewImage).replace(/^\/?vewImage\//, '') : null);
+                    setViewImageModal({ open: true, galleryId: gId, url: sub.url, reskinName: item?.data?.subEvent });
                   }}
                 />
               )}

@@ -803,15 +803,17 @@ export default function CreateNew() {
                   <Button
                     type="text"
                     size="small"
+                    disabled={!((item.galleryId && item.galleryId !== 'ID') || item.gallery_id)}
                     icon={<ExpandOutlined />}
                     onClick={() => {
                       const postSlug = item.post_slug || item.postSlug;
                       const targetUrl = postSlug 
                         ? `https://ai.liquidandgrit.com/feature-database/${postSlug}` 
                         : (item.url || '');
+                      const validGalleryId = (item.galleryId && item.galleryId !== 'ID') ? item.galleryId : (item.gallery_id || null);
                       setViewImageModal({ 
                         open: true, 
-                        galleryId: item.galleryId || item.gallery_id, 
+                        galleryId: validGalleryId, 
                         url: targetUrl, 
                         post_slug: postSlug,
                         reskinName: item.name || item.title 
